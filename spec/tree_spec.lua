@@ -58,4 +58,30 @@ describe("Manager:tree", function()
     assert.are.equal(1, details.enabled)
     assert.are.equal(2, details.total)
   end)
+  it("filtert nach an und aus, Module eingeschlossen", function()
+    local m = setup()
+    assert.are.same({
+      { "Quests", { { "SquirrelSquadNutGrinder", {} } } },
+      { "Sonstige", {
+        { "AtlasLootClassic", { "AtlasBIStooltips" } },
+        { "Details", { "Details_Streamer" } },
+      } },
+    }, shape(m:tree(nil, { show = "off" })))
+    local on = shape(m:tree(nil, { show = "on" }))
+    assert.are.same({ "Details", { "Details_TinyThreat" } }, on[#on][2][3])
+  end)
+
+  it("zeigt im Bearbeitungsmodus den Profilzustand statt des Clientzustands", function()
+    local m = setup()
+    local inProfile = { SquirrelSquadNutGrinder = true, Details_Streamer = true }
+    local tree = m:tree(nil, { state = function(e) return inProfile[e.name] or false end, show = "on" })
+    assert.are.same({
+      { "Quests", { { "SquirrelSquadNutGrinder", {} } } },
+      { "Sonstige", { { "Details", { "Details_Streamer" } } } },
+    }, shape(tree))
+    assert.is_true(tree[1].nodes[1].entry.on)
+    assert.is_false(tree[2].nodes[1].entry.on)
+    assert.are.equal(1, tree[2].nodes[1].enabled)
+    assert.are.equal(1, tree[1].enabled)
+  end)
 end)

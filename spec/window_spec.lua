@@ -21,6 +21,9 @@ local function obj()
     elseif k == "GetFontString" or k == "CreateFontString" or k == "CreateTexture" then fn = function() return obj() end
     elseif k == "GetStringWidth" then fn = function() return 50 end
     elseif k == "GetWidth" then fn = function() return 140 end
+    elseif k == "GetHeight" then fn = function() return 300 end
+    elseif k == "StartSizing" then fn = function(self) self.sizing = true end
+    elseif k == "StopMovingOrSizing" then fn = function(self) self.sizing = false end
     elseif k == "GetPoint" then fn = function() return "CENTER", nil, "CENTER", 0, 0 end
     else fn = function() end end
     rawset(t, k, fn)
@@ -74,6 +77,96 @@ describe("Window", function()
     f.rows[1].OnMouseUp(f.rows[1])
     assert.are.same({ "header:Sonstige" }, visible())
     _G.CreateFrame, _G.SquirrelSquadAffiFrame, _G.SquirrelSquadAffiDB = nil, nil, nil
+  end)
+
+  it("bearbeitet Profile, filtert an und aus und ändert die Größe", function()
+    _G.CreateFrame = function(_, name, parent)
+      local o = obj(); o.parent = parent
+      if name then _G[name] = o end
+      return o
+    end
+    _G.UIParent, _G.UISpecialFrames, _G.GameTooltip = obj(), {}, obj()
+    _G.tinsert = table.insert
+    _G.IsShiftKeyDown = function() return false end
+    _G.SquirrelSquadAffiDB = {}
+    local SST = load({ "Core/Manager.lua", "Core/Profiles.lua", "Core/Commands.lua", "UI/Window.lua" })
+    local api = fakeapi.standard()
+    SST.manager = SST.Manager.new(api, "SquirrelSquadAffiProfileLoader")
+    SST.profiles = SST.Profiles.new(SquirrelSquadAffiDB)
+    local runs, printed = {}, {}
+    SST.print = function(s) printed[#printed + 1] = s end
+    SST.run = function(msg) runs[#runs + 1] = msg end
+    SST.profiles:save("dev", { Questie = true, QuestieDB = true })
+
+    SST.Window.toggle()
+    local f = _G.SquirrelSquadAffiFrame
+    local function rowOf(name)
+      for _, r in ipairs(f.rows) do if r.shown and r.key == name then return r end end
+    end
+    local function visible()
+      local out = {}
+      for _, r in ipairs(f.rows) do if r.shown and r.kind == "addon" then out[#out + 1] = r.key end end
+      return out
+    end
+
+    -- Klick auf das Profil öffnet es zum Bearbeiten, Häkchen zeigen das Profil
+    local b = f.profileButtons[1]
+    b.OnClick(b, "LeftButton")
+    assert.are.equal("dev", SST.Window.editing())
+    assert.is_true(f.edit.shown)
+    assert.are.equal("dev", f.nameBox.text)
+    assert.is_true(rowOf("Questie").check.checked)
+    assert.is_false(rowOf("Details").check.checked)
+
+    -- Häkchen ändert nur das Profil, nicht den Client
+    local d = rowOf("Details").check
+    d.checked = true
+    d.OnClick(d)
+    assert.are.equal(2, api.enableState("Details"))
+    local q = rowOf("Questie").check
+    q.checked = false
+    q.OnClick(q)
+    assert.are.equal(2, api.enableState("Questie"))
+    assert.is_true(rowOf("Details").check.checked)
+
+    -- Umbenennen und speichern
+    f.nameBox.text = "dev nut"
+    f.edit.save.OnClick(f.edit.save)
+    assert.is_nil(SST.Window.editing())
+    assert.is_false(f.edit.shown)
+    assert.are.same({ "dev nut" }, SST.profiles:names())
+    assert.are.same({ Details = true, QuestieDB = true }, (SST.profiles:get("dev nut")))
+
+    -- Laden aus dem Bearbeitungsbalken speichert und lädt
+    b.OnClick(b, "LeftButton")
+    f.edit.load.OnClick(f.edit.load)
+    assert.are.same({ "profil dev nut" }, runs)
+    assert.is_nil(SST.Window.editing())
+
+    -- Abbrechen verwirft Änderungen
+    b.OnClick(b, "LeftButton")
+    local h = rowOf("SquirrelSquadHerbRunner").check
+    h.checked = true
+    h.OnClick(h)
+    f.edit.cancel.OnClick(f.edit.cancel)
+    assert.are.same({ Details = true, QuestieDB = true }, (SST.profiles:get("dev nut")))
+
+    -- Filter An und Aus
+    f.filterButtons.off.OnClick(f.filterButtons.off)
+    assert.are.same({ "Details", "Details_Streamer", "SquirrelSquadHerbRunner", "SquirrelSquadNutGrinder" }, visible())
+    assert.are.equal("off", SquirrelSquadAffiDB.ui.show)
+    f.filterButtons.on.OnClick(f.filterButtons.on)
+    assert.are.same({ "Details", "Questie", "QuestieDB", "SquirrelSquadAffiProfileLoader" }, visible())
+    f.filterButtons.all.OnClick(f.filterButtons.all)
+    assert.are.equal(6, #visible())
+
+    -- Größe ändern über den Griff, Größe bleibt gespeichert
+    f.grip.OnMouseDown(f.grip, "LeftButton")
+    assert.is_true(f.sizing)
+    f.grip.OnMouseUp(f.grip, "LeftButton")
+    assert.is_false(f.sizing)
+    assert.are.same({ 140, 300 }, SquirrelSquadAffiDB.ui.size)
+    _G.CreateFrame, _G.SquirrelSquadAffiFrame, _G.SquirrelSquadAffiDB, _G.IsShiftKeyDown = nil, nil, nil, nil
   end)
 
   it("Minimap Knopf und Optionseintrag", function()

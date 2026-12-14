@@ -49,6 +49,19 @@ function Profiles:save(name, set)
   return key
 end
 
+-- Umbenennen; nur Groß und Klein ändern geht auch. Belegter Zielname oder fehlendes Profil: nil.
+function Profiles:rename(old, new)
+  local key = self:resolve(old)
+  new = new and new:gsub("^%s+", ""):gsub("%s+$", "") or ""
+  if not key or new == "" then return nil end
+  local taken = self:resolve(new)
+  if taken and taken ~= key then return nil end
+  local data = self.db.profiles[key]
+  self.db.profiles[key] = nil
+  self.db.profiles[new] = data
+  return new
+end
+
 function Profiles:delete(name)
   local key = self:resolve(name)
   if not key then return nil end

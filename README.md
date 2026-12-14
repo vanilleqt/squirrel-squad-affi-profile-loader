@@ -17,6 +17,8 @@ Addon für **WoW Forever** zum Entwickeln von Addons: Addons an und aus schalten
 | `/affi minimap` | Minimap Knopf ein oder aus |
 | `/rl` | Oberfläche neu laden (nicht im Kampf) |
 
+Fenster (`/affi`): Filter Alle, An, Aus neben der Suche; Größe über den Griff unten rechts (bleibt gespeichert). Klick auf ein Profil öffnet es zum Bearbeiten: Häkchen ändern dann nur das Profil, Namensfeld unten benennt um, Balken oben mit Speichern, Laden (speichert und lädt mit Reload) und Abbrechen. Shift und Klick lädt ein Profil sofort, Shift und Rechtsklick löscht.
+
 Minimap Knopf: Linksklick Fenster, Rechtsklick Optionen, Shift und Klick neu laden, Ziehen verschiebt.
 
 Addonnamen dürfen abgekürzt werden, solange sie eindeutig sind (`/affi nur nutgrinder`).

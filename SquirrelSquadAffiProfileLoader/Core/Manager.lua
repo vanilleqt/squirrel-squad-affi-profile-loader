@@ -113,10 +113,17 @@ end
 
 -- Baum wie in der Addon Übersicht: Kategorien (alphabetisch, „Sonstige“ zuletzt),
 -- darin Hauptaddons mit ihren Modulen. Module erben die Kategorie ihres Hauptaddons.
-function Manager:tree(filter)
+-- `opts.state(e)` ersetzt den Zustand (Profil bearbeiten), `opts.show` = "all", "on" oder "off".
+-- Jeder Eintrag bekommt `on`: angezeigter Zustand für Häkchen, Zähler und Filter.
+function Manager:tree(filter, opts)
+  opts = opts or {}
   local all = self:list()
   local byName = {}
-  for _, e in ipairs(all) do byName[e.name] = e end
+  for _, e in ipairs(all) do
+    byName[e.name] = e
+    if opts.state then e.on = opts.state(e) and true or false else e.on = e.enabled end
+  end
+  local show = (opts.show == "on" or opts.show == "off") and opts.show or nil
   local function root(e)
     local seen, cur = {}, e
     while true do
@@ -128,8 +135,10 @@ function Manager:tree(filter)
   end
   local needle = filter and filter ~= "" and filter:lower() or nil
   local function match(e)
+    if show and e.on ~= (show == "on") then return false end
     return not needle or e.name:lower():find(needle, 1, true) or e.title:lower():find(needle, 1, true)
   end
+  local filtering = needle ~= nil or show ~= nil
   local nodes, order = {}, {}
   for _, e in ipairs(all) do
     local r = root(e)
@@ -142,15 +151,15 @@ function Manager:tree(filter)
     local kids = {}
     for _, c in ipairs(node.children) do if match(c) then kids[#kids + 1] = c end end
     if match(node.entry) or #kids > 0 then
-      if match(node.entry) and needle == nil then kids = node.children end
+      if match(node.entry) and not filtering then kids = node.children end
       local shown = { entry = node.entry, children = kids, total = #node.children, enabled = 0 }
-      for _, c in ipairs(node.children) do if c.enabled then shown.enabled = shown.enabled + 1 end end
+      for _, c in ipairs(node.children) do if c.on then shown.enabled = shown.enabled + 1 end end
       local cn = node.entry.category or Manager.OTHER
       if not cats[cn] then cats[cn] = { name = cn, nodes = {}, enabled = 0, total = 0 }; catList[#catList + 1] = cats[cn] end
       local cat = cats[cn]
       cat.nodes[#cat.nodes + 1] = shown
       cat.total = cat.total + 1 + #node.children
-      if node.entry.enabled then cat.enabled = cat.enabled + 1 end
+      if node.entry.on then cat.enabled = cat.enabled + 1 end
       cat.enabled = cat.enabled + shown.enabled
     end
   end
