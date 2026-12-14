@@ -31,6 +31,8 @@ function Manager.wowApi(C, player)
     loaded = function(name) return C.IsAddOnLoaded(name) and true or false end,
     onDemand = function(name) return C.IsAddOnLoadOnDemand(name) and true or false end,
     deps = function(name) return { C.GetAddOnDependencies(name) } end,
+    meta = function(name, key) return C.GetAddOnMetadata(name, key) end,
+    locale = function() return GetLocale and GetLocale() or "enUS" end,
     enable = function(name) C.EnableAddOn(name); C.EnableAddOn(name, me()) end,
     disable = function(name) C.DisableAddOn(name); C.DisableAddOn(name, me()) end,
     saveChanges = function() if C.SaveAddOns then C.SaveAddOns() end end,
@@ -58,7 +60,16 @@ function Manager:list(filter)
         local blocked = info.reason ~= nil and info.reason ~= "" and info.reason ~= "DISABLED"
         -- Aktiv, aber nicht geladen ist kein offener Reload, wenn es bei Bedarf lädt oder gar nicht laden kann.
         local pending = enabled ~= loaded and not (enabled and (onDemand or blocked))
+        local category, group
+        if self.api.meta then
+          local loc = self.api.locale and self.api.locale() or "enUS"
+          category = self.api.meta(info.name, "Category-" .. loc) or self.api.meta(info.name, "Category")
+          group = self.api.meta(info.name, "Group")
+          if category == "" then category = nil end
+          if group == "" then group = nil end
+        end
         out[#out + 1] = {
+          category = category, group = group,
           name = info.name, title = title, notes = stripCodes(info.notes),
           enabled = enabled, loaded = loaded, pending = pending, onDemand = onDemand,
           reason = info.reason, isSelf = info.name == self.selfName,
@@ -71,6 +82,69 @@ function Manager:list(filter)
     return a.name < b.name
   end)
   return out
+end
+
+Manager.OTHER = "Sonstige"
+
+-- Elternaddon: `## Group`, sonst eine Pflichtabhängigkeit, mit deren Namen das Addon beginnt
+-- (Details_Streamer unter Details, Auc-Advanced-SourceIndex unter Auc-Advanced).
+function Manager:parentOf(e, byName)
+  if e.group and e.group ~= e.name and byName[e.group] then return e.group end
+  local best
+  for _, d in ipairs(self.api.deps(e.name) or {}) do
+    if d ~= e.name and byName[d] and e.name:sub(1, #d) == d and (not best or #d > #best) then best = d end
+  end
+  return best
+end
+
+-- Baum wie in der Addon Übersicht: Kategorien (alphabetisch, „Sonstige“ zuletzt),
+-- darin Hauptaddons mit ihren Modulen. Module erben die Kategorie ihres Hauptaddons.
+function Manager:tree(filter)
+  local all = self:list()
+  local byName = {}
+  for _, e in ipairs(all) do byName[e.name] = e end
+  local function root(e)
+    local seen, cur = {}, e
+    while true do
+      local p = self:parentOf(cur, byName)
+      if not p or seen[p] then return cur end
+      seen[cur.name] = true
+      cur = byName[p]
+    end
+  end
+  local needle = filter and filter ~= "" and filter:lower() or nil
+  local function match(e)
+    return not needle or e.name:lower():find(needle, 1, true) or e.title:lower():find(needle, 1, true)
+  end
+  local nodes, order = {}, {}
+  for _, e in ipairs(all) do
+    local r = root(e)
+    if not nodes[r.name] then nodes[r.name] = { entry = r, children = {} }; order[#order + 1] = r.name end
+    if r ~= e then table.insert(nodes[r.name].children, e) end
+  end
+  local cats, catList = {}, {}
+  for _, rn in ipairs(order) do
+    local node = nodes[rn]
+    local kids = {}
+    for _, c in ipairs(node.children) do if match(c) then kids[#kids + 1] = c end end
+    if match(node.entry) or #kids > 0 then
+      if match(node.entry) and needle == nil then kids = node.children end
+      local shown = { entry = node.entry, children = kids, total = #node.children, enabled = 0 }
+      for _, c in ipairs(node.children) do if c.enabled then shown.enabled = shown.enabled + 1 end end
+      local cn = node.entry.category or Manager.OTHER
+      if not cats[cn] then cats[cn] = { name = cn, nodes = {}, enabled = 0, total = 0 }; catList[#catList + 1] = cats[cn] end
+      local cat = cats[cn]
+      cat.nodes[#cat.nodes + 1] = shown
+      cat.total = cat.total + 1 + #node.children
+      if node.entry.enabled then cat.enabled = cat.enabled + 1 end
+      cat.enabled = cat.enabled + shown.enabled
+    end
+  end
+  table.sort(catList, function(a, b)
+    if (a.name == Manager.OTHER) ~= (b.name == Manager.OTHER) then return b.name == Manager.OTHER end
+    return a.name:lower() < b.name:lower()
+  end)
+  return catList
 end
 
 function Manager:exists(name)

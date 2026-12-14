@@ -20,6 +20,8 @@ function M.new(addons)
   api.saveChanges = function() api.saves = api.saves + 1 end
   api.reload = function() api.reloads = api.reloads + 1 end
   api.inCombat = function() return api.combat end
+  api.meta = function(name, key) return byName[name] and byName[name].meta and byName[name].meta[key] end
+  api.locale = function() return "deDE" end
   return api
 end
 

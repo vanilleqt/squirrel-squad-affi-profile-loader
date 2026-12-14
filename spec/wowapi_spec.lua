@@ -17,6 +17,7 @@ local function fakeClient()
   C.IsAddOnLoadOnDemand = function() return false end
   C.GetAddOnDependencies = function() end
   C.SaveAddOns = function() end
+  C.GetAddOnMetadata = function() return nil end
   return C
 end
 

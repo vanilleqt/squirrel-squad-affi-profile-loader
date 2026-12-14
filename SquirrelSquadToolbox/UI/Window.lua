@@ -56,6 +56,24 @@ local function onCheck(btn)
   Window.refresh()
 end
 
+local PLUS, MINUS = "Interface\\Buttons\\UI-PlusButton-Up", "Interface\\Buttons\\UI-MinusButton-Up"
+
+local function uiState()
+  SquirrelSquadToolboxDB.ui = SquirrelSquadToolboxDB.ui or {}
+  local ui = SquirrelSquadToolboxDB.ui
+  ui.collapsedCats = ui.collapsedCats or {}
+  ui.expanded = ui.expanded or {}
+  return ui
+end
+
+-- Auf und Zuklappen: Kategorien sind offen, Module unter einem Hauptaddon zu.
+local function onToggle(r)
+  local ui = uiState()
+  if r.kind == "header" then ui.collapsedCats[r.key] = not ui.collapsedCats[r.key] or nil
+  elseif r.kind == "addon" and r.hasChildren then ui.expanded[r.key] = not ui.expanded[r.key] or nil end
+  Window.refresh()
+end
+
 local function row(i)
   frame.rows = frame.rows or {}
   local r = frame.rows[i]
@@ -66,12 +84,17 @@ local function row(i)
   r:EnableMouse(true)
   r:SetScript("OnEnter", showTooltip)
   r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  r:SetScript("OnMouseUp", function(self) if self.kind == "header" then onToggle(self) end end)
+  r.bg = r:CreateTexture(nil, "BACKGROUND")
+  r.bg:SetAllPoints()
+  r.bg:SetColorTexture(0.35, 0.28, 0.15, 0.35)
+  r.toggle = CreateFrame("Button", nil, r)
+  r.toggle:SetSize(14, 14)
+  r.toggle:SetScript("OnClick", function(self) onToggle(self:GetParent()) end)
   r.check = CreateFrame("CheckButton", nil, r, "UICheckButtonTemplate")
   r.check:SetSize(22, 22)
-  r.check:SetPoint("LEFT", 0, 0)
   r.check:SetScript("OnClick", onCheck)
   r.title = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  r.title:SetPoint("LEFT", r.check, "RIGHT", 4, 0)
   r.title:SetPoint("RIGHT", -96, 0)
   r.title:SetJustifyH("LEFT")
   r.title:SetWordWrap(false)
@@ -80,6 +103,52 @@ local function row(i)
   r.status:SetJustifyH("RIGHT")
   frame.rows[i] = r
   return r
+end
+
+local function setToggle(r, x, open)
+  r.toggle:ClearAllPoints()
+  r.toggle:SetPoint("LEFT", x, 0)
+  r.toggle:SetNormalTexture(open and MINUS or PLUS)
+  r.toggle:Show()
+end
+
+local function fillHeader(r, cat, open)
+  r.kind, r.key, r.entry, r.hasChildren = "header", cat.name, nil, false
+  r.bg:Show()
+  r.check:Hide()
+  setToggle(r, 2, open)
+  r.title:ClearAllPoints()
+  r.title:SetPoint("LEFT", 22, 0)
+  r.title:SetPoint("RIGHT", -96, 0)
+  r.title:SetFontObject("GameFontNormal")
+  r.title:SetText(cat.name)
+  r.title:SetTextColor(1, 0.82, 0)
+  r.status:SetText(("|cffbbbbbb%d von %d an|r"):format(cat.enabled, cat.total))
+end
+
+local function fillAddon(r, e, indent, node, open)
+  r.kind, r.key, r.entry = "addon", e.name, e
+  r.hasChildren = node ~= nil and node.total > 0
+  r.bg:Hide()
+  local x = 18 + indent * 18
+  if r.hasChildren then setToggle(r, x, open) else r.toggle:Hide() end
+  r.check:ClearAllPoints()
+  r.check:SetPoint("LEFT", x + 16, 0)
+  r.check:Show()
+  r.check:SetChecked(e.enabled)
+  r.check:SetEnabled(not e.isSelf)
+  r.title:ClearAllPoints()
+  r.title:SetPoint("LEFT", r.check, "RIGHT", 4, 0)
+  r.title:SetPoint("RIGHT", -96, 0)
+  r.title:SetFontObject("GameFontHighlight")
+  r.title:SetText(e.title)
+  if e.enabled then r.title:SetTextColor(1, 1, 1) else r.title:SetTextColor(0.55, 0.55, 0.55) end
+  local status = statusText(e)
+  if r.hasChildren then
+    local mods = ("|cff9a9a9a%d/%d Module|r"):format(node.enabled, node.total)
+    status = status ~= "" and (status .. "  " .. mods) or mods
+  end
+  r.status:SetText(status)
 end
 
 local function profileButton(i)
@@ -112,23 +181,30 @@ end
 
 function Window.refresh()
   if not frame or not frame:IsShown() then return end
-  local list = SST.manager:list(frame.filter)
-  for i, e in ipairs(list) do
-    local r = row(i)
-    r.entry = e
-    r.check:SetChecked(e.enabled)
-    r.check:SetEnabled(not e.isSelf)
-    r.title:SetText(e.title)
-    if e.enabled then r.title:SetTextColor(1, 1, 1) else r.title:SetTextColor(0.55, 0.55, 0.55) end
-    r.status:SetText(statusText(e))
-    r:Show()
+  local ui = uiState()
+  local searching = frame.filter ~= nil and frame.filter ~= ""
+  local n, addons = 0, 0
+  local function nextRow() n = n + 1; local r = row(n); r:Show(); return r end
+  for _, cat in ipairs(SST.manager:tree(frame.filter)) do
+    local catOpen = searching or not ui.collapsedCats[cat.name]
+    fillHeader(nextRow(), cat, catOpen)
+    for _, node in ipairs(cat.nodes) do
+      addons = addons + 1 + #node.children
+      if catOpen then
+        local open = searching or ui.expanded[node.entry.name] and true or false
+        fillAddon(nextRow(), node.entry, 0, node, open)
+        if open then
+          for _, child in ipairs(node.children) do fillAddon(nextRow(), child, 1, nil, false) end
+        end
+      end
+    end
   end
-  for i = #list + 1, #(frame.rows or {}) do frame.rows[i]:Hide(); frame.rows[i].entry = nil end
-  frame.content:SetHeight(math.max(ROW_H, #list * ROW_H))
+  for i = n + 1, #(frame.rows or {}) do frame.rows[i]:Hide(); frame.rows[i].entry = nil end
+  frame.content:SetHeight(math.max(ROW_H, n * ROW_H))
 
   local pending = SST.manager:pendingCount()
   frame.reload:SetText(pending > 0 and ("Neu laden (%d)"):format(pending) or "Neu laden")
-  frame.count:SetText(("%d Addons"):format(#list))
+  frame.count:SetText(("%d Addons"):format(addons))
 
   local names = SST.profiles:names()
   local x = 0
@@ -148,6 +224,7 @@ end
 
 local function build()
   frame = CreateFrame("Frame", "SquirrelSquadToolboxFrame", UIParent, "BackdropTemplate")
+  frame.filter = ""
   frame:SetSize(WIDTH, HEIGHT)
   frame:SetFrameStrata("HIGH")
   frame:SetToplevel(true)
