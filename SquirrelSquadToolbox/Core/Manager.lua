@@ -13,21 +13,26 @@ local function stripCodes(s)
 end
 Manager.stripCodes = stripCodes
 
--- Echte Clientanbindung. `char = nil` heißt beim Umschalten: für alle Charaktere.
-function Manager.wowApi()
-  local C = C_AddOns
+-- Echte Clientanbindung. Umschalten passiert zweimal: ohne Charakter (alle Charaktere)
+-- und für den aktuellen Charakter. Der Client führt beides getrennt, und die Statusabfrage
+-- für den aktuellen Charakter sieht nur den zweiten Eintrag (Befund Spieltest 14-12-2026).
+-- `C` und `player` sind für Tests austauschbar.
+function Manager.wowApi(C, player)
+  C = C or C_AddOns
+  local function me() return player or UnitName("player") end
   return {
     count = function() return C.GetNumAddOns() end,
     info = function(i)
       local name, title, notes, loadable, reason = C.GetAddOnInfo(i)
       return { name = name, title = title, notes = notes, loadable = loadable, reason = reason }
     end,
-    enableState = function(name) return C.GetAddOnEnableState(name, UnitName("player")) or 0 end,
+    enableState = function(name) return C.GetAddOnEnableState(name, me()) or 0 end,
+    enableStateAll = function(name) return C.GetAddOnEnableState(name) or 0 end,
     loaded = function(name) return C.IsAddOnLoaded(name) and true or false end,
     onDemand = function(name) return C.IsAddOnLoadOnDemand(name) and true or false end,
     deps = function(name) return { C.GetAddOnDependencies(name) } end,
-    enable = function(name) C.EnableAddOn(name) end,
-    disable = function(name) C.DisableAddOn(name) end,
+    enable = function(name) C.EnableAddOn(name); C.EnableAddOn(name, me()) end,
+    disable = function(name) C.DisableAddOn(name); C.DisableAddOn(name, me()) end,
     saveChanges = function() if C.SaveAddOns then C.SaveAddOns() end end,
     reload = function() ReloadUI() end,
     inCombat = function() return InCombatLockdown() and true or false end,
@@ -142,7 +147,12 @@ function Manager:setEnabled(name, on)
   end
   table.sort(changed)
   if #changed > 0 then self.api.saveChanges() end
-  return changed
+  -- Nachprüfung: hat der Client den Zustand übernommen?
+  local stuck = {}
+  for _, n in ipairs(changed) do
+    if ((self.api.enableState(n) or 0) > 0) ~= (on and true or false) then stuck[#stuck + 1] = n end
+  end
+  return changed, stuck
 end
 
 -- Was ein Profil ändern würde: genau die Profiladdons samt Abhängigkeiten und dem eigenen Addon an,

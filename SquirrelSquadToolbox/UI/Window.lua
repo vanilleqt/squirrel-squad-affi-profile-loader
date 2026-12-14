@@ -45,7 +45,10 @@ local function onCheck(btn)
   if not e then return end
   if e.isSelf then btn:SetChecked(true) return end
   local on = btn:GetChecked() and true or false
-  SST.manager:setEnabled(e.name, on)
+  local _, stuck = SST.manager:setEnabled(e.name, on)
+  if stuck and #stuck > 0 then
+    SST.print("|cffff6060Client hat nicht übernommen:|r " .. SST.Commands.joinNames(stuck) .. ". Details: |cffffd100/sqt status " .. e.name .. "|r")
+  end
   if not on then
     local users = SST.manager:dependents(e.name)
     if #users > 0 then SST.print("Achtung, braucht " .. e.name .. ": " .. SST.Commands.joinNames(users)) end

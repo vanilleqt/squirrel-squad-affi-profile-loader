@@ -25,6 +25,7 @@ local ALIASES = {
   profil = "profile", profile = "profile", profiles = "profile", profile_list = "profile",
   ["löschen"] = "delete", loeschen = "delete", delete = "delete", del = "delete",
   rl = "reload", reload = "reload",
+  status = "status", diag = "status",
 }
 
 local function joinNames(list, max)
@@ -93,7 +94,8 @@ local function toggle(ctx, rest, on)
   local name = resolveAddon(ctx, rest)
   if not name then return end
   if not on and name == ctx.manager.selfName then ctx.print("Die Toolbox bleibt an.") return end
-  local changed = ctx.manager:setEnabled(name, on)
+  local changed, stuck = ctx.manager:setEnabled(name, on)
+  if stuck and #stuck > 0 then ctx.print("|cffff6060Client hat nicht übernommen:|r " .. joinNames(stuck) .. ". Details: |cffffd100/sqt status " .. name .. "|r") end
   if #changed == 0 then
     ctx.print(("%s ist schon %s."):format(name, on and "an" or "aus"))
   else
@@ -147,6 +149,16 @@ function handlers.delete(ctx, rest)
 end
 
 function handlers.reload(ctx) doReload(ctx) end
+
+-- Diagnose: Rohwerte des Clients zu einem Addon.
+function handlers.status(ctx, rest)
+  local name = resolveAddon(ctx, rest)
+  if not name then return end
+  local api = ctx.manager.api
+  ctx.print(("%s: Charakter %s, alle %s, geladen %s, bei Bedarf %s"):format(name,
+    tostring(api.enableState(name)), tostring(api.enableStateAll and api.enableStateAll(name) or "?"),
+    tostring(api.loaded(name)), tostring(api.onDemand and api.onDemand(name) or false)))
+end
 
 function Commands.run(ctx, msg)
   msg = (msg or ""):gsub("^%s+", ""):gsub("%s+$", "")
