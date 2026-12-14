@@ -1,6 +1,6 @@
 local _, SST = ...
 
--- Profile kontoweit in SquirrelSquadToolboxDB.profiles: [name] = { addons = { [addon] = true } }.
+-- Profile kontoweit in SquirrelSquadAffiDB.profiles: [name] = { addons = { [addon] = true } }.
 local Profiles = {}
 Profiles.__index = Profiles
 SST.Profiles = Profiles

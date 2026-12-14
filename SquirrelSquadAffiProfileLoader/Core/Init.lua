@@ -1,7 +1,7 @@
 local addonName, SST = ...
 
--- Verdrahtung: SavedVariables, Chatbefehle /sqt und /rl, Addon Menü an der Minimap.
-local PREFIX = "|cffc08040Toolbox|r "
+-- Verdrahtung: SavedVariables, Chatbefehle /affi und /rl, Addon Menü an der Minimap.
+local PREFIX = "|cffc08040Affi|r "
 
 function SST.print(msg)
   print(PREFIX .. tostring(msg))
@@ -15,6 +15,12 @@ function SST.context()
   return {
     manager = SST.manager, profiles = SST.profiles, print = SST.print,
     toggleWindow = SST.Window and SST.Window.toggle, refresh = refresh,
+    openOptions = SST.Options and SST.Options.open,
+    toggleMinimap = SST.MinimapButton and function()
+      local show = not SST.MinimapButton.isShown()
+      SST.MinimapButton.setShown(show)
+      return show
+    end,
   }
 end
 
@@ -29,14 +35,13 @@ function SST.init(db, api)
   SST.manager = SST.Manager.new(api or SST.Manager.wowApi(), addonName)
 end
 
-SLASH_SQUIRRELTOOLBOX1 = "/sqt"
-SLASH_SQUIRRELTOOLBOX2 = "/toolbox"
-SlashCmdList.SQUIRRELTOOLBOX = function(msg) SST.run(msg) end
+SLASH_SQUIRRELAFFI1 = "/affi"
+SlashCmdList.SQUIRRELAFFI = function(msg) SST.run(msg) end
 
-SLASH_SQUIRRELTOOLBOXRL1 = "/rl"
-SlashCmdList.SQUIRRELTOOLBOXRL = function() SST.run("rl") end
+SLASH_SQUIRRELAFFIRL1 = "/rl"
+SlashCmdList.SQUIRRELAFFIRL = function() SST.run("rl") end
 
-function SquirrelSquadToolbox_OnCompartmentClick()
+function SquirrelSquadAffi_OnCompartmentClick()
   SST.run("")
 end
 
@@ -45,6 +50,8 @@ events:RegisterEvent("ADDON_LOADED")
 events:SetScript("OnEvent", function(self, _, name)
   if name ~= addonName then return end
   self:UnregisterEvent("ADDON_LOADED")
-  SquirrelSquadToolboxDB = SquirrelSquadToolboxDB or {}
-  SST.init(SquirrelSquadToolboxDB)
+  SquirrelSquadAffiDB = SquirrelSquadAffiDB or {}
+  SST.init(SquirrelSquadAffiDB)
+  if SST.MinimapButton then SST.MinimapButton.create() end
+  if SST.Options then SST.Options.register() end
 end)

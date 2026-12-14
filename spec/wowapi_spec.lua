@@ -24,7 +24,7 @@ end
 describe("Manager.wowApi", function()
   it("Abschalten wirkt auch für den aktuellen Charakter", function()
     local SST = load({ "Core/Manager.lua" })
-    local m = SST.Manager.new(SST.Manager.wowApi(fakeClient(), "Vanillebacon"), "SquirrelSquadToolbox")
+    local m = SST.Manager.new(SST.Manager.wowApi(fakeClient(), "Vanillebacon"), "SquirrelSquadAffiProfileLoader")
     local changed, stuck = m:setEnabled("Details", false)
     assert.are.same({ "Details" }, changed)
     assert.are.same({}, stuck)

@@ -1,9 +1,11 @@
 std = "lua51"
 max_line_length = 140
-globals = { "SquirrelSquadToolbox_OnCompartmentClick", "SquirrelSquadToolboxDB", "SLASH_SQUIRRELTOOLBOX1", "SLASH_SQUIRRELTOOLBOX2",
-            "SLASH_SQUIRRELTOOLBOXRL1", "SlashCmdList", "UISpecialFrames" }
+globals = { "SquirrelSquadAffi_OnCompartmentClick", "SquirrelSquadAffiDB", "SLASH_SQUIRRELAFFI1",
+            "SLASH_SQUIRRELAFFIRL1", "SlashCmdList", "UISpecialFrames" }
 read_globals = {
   "C_AddOns", "CreateFrame", "UIParent", "GameTooltip", "InCombatLockdown", "ReloadUI", "UnitName", "IsShiftKeyDown", "tinsert",
+  "Minimap", "GetCursorPosition", "Settings", "SettingsPanel", "HideUIPanel", "InterfaceOptions_AddCategory",
+  "InterfaceOptionsFrame_OpenToCategory", "GetLocale",
 }
 files["spec/"] = { std = "+busted" }
 self = false

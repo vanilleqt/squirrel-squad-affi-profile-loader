@@ -20,6 +20,7 @@ local function obj()
     elseif k == "GetParent" then fn = function(self) return self.parent end
     elseif k == "GetFontString" or k == "CreateFontString" or k == "CreateTexture" then fn = function() return obj() end
     elseif k == "GetStringWidth" then fn = function() return 50 end
+    elseif k == "GetWidth" then fn = function() return 140 end
     elseif k == "GetPoint" then fn = function() return "CENTER", nil, "CENTER", 0, 0 end
     else fn = function() end end
     rawset(t, k, fn)
@@ -38,25 +39,25 @@ describe("Window", function()
     end
     _G.UIParent, _G.UISpecialFrames, _G.GameTooltip = obj(), {}, obj()
     _G.tinsert = table.insert
-    _G.SquirrelSquadToolboxDB = {}
+    _G.SquirrelSquadAffiDB = {}
     local SST = load({ "Core/Manager.lua", "Core/Profiles.lua", "Core/Commands.lua", "UI/Window.lua" })
     local api = fakeapi.standard()
-    SST.manager = SST.Manager.new(api, "SquirrelSquadToolbox")
-    SST.profiles = SST.Profiles.new(SquirrelSquadToolboxDB)
+    SST.manager = SST.Manager.new(api, "SquirrelSquadAffiProfileLoader")
+    SST.profiles = SST.Profiles.new(SquirrelSquadAffiDB)
     SST.print = function() end
     SST.run = function() end
 
     SST.Window.toggle()
     assert.is_true(SST.Window.isShown())
     SST.Window.refresh()
-    local f = _G.SquirrelSquadToolboxFrame
+    local f = _G.SquirrelSquadAffiFrame
     local function visible()
       local out = {}
       for _, r in ipairs(f.rows) do if r.shown then out[#out + 1] = r.kind .. ":" .. r.key end end
       return out
     end
     assert.are.same({ "header:Sonstige", "addon:Details", "addon:Questie", "addon:QuestieDB",
-                      "addon:SquirrelSquadHerbRunner", "addon:SquirrelSquadNutGrinder", "addon:SquirrelSquadToolbox" }, visible())
+                      "addon:SquirrelSquadAffiProfileLoader", "addon:SquirrelSquadHerbRunner", "addon:SquirrelSquadNutGrinder" }, visible())
 
     -- Details aufklappen zeigt das Modul
     f.rows[2].toggle.OnClick(f.rows[2].toggle)
@@ -72,6 +73,39 @@ describe("Window", function()
     -- Kategorie zuklappen
     f.rows[1].OnMouseUp(f.rows[1])
     assert.are.same({ "header:Sonstige" }, visible())
-    _G.CreateFrame, _G.SquirrelSquadToolboxFrame, _G.SquirrelSquadToolboxDB = nil, nil, nil
+    _G.CreateFrame, _G.SquirrelSquadAffiFrame, _G.SquirrelSquadAffiDB = nil, nil, nil
+  end)
+
+  it("Minimap Knopf und Optionseintrag", function()
+    _G.CreateFrame = function(_, name, parent)
+      local o = obj(); o.parent = parent
+      if name then _G[name] = o end
+      return o
+    end
+    _G.Minimap, _G.GameTooltip = obj(), obj()
+    _G.IsShiftKeyDown = function() return false end
+    _G.SquirrelSquadAffiDB = {}
+    local registered
+    _G.Settings = {
+      RegisterCanvasLayoutCategory = function(panel, title) registered = { panel = panel, title = title, GetID = function() return 7 end } return registered end,
+      RegisterAddOnCategory = function() end,
+      OpenToCategory = function(id) registered.opened = id end,
+    }
+    local SST = load({ "UI/MinimapButton.lua", "UI/Options.lua" })
+    local runs = {}
+    SST.run = function(msg) runs[#runs + 1] = msg end
+    local b = SST.MinimapButton.create()
+    assert.is_true(b.shown)
+    b.OnClick(b, "LeftButton")
+    b.OnClick(b, "RightButton")
+    assert.are.same({ "", "optionen" }, runs)
+    SST.MinimapButton.setShown(false)
+    assert.is_false(b.shown)
+    assert.is_true(SquirrelSquadAffiDB.minimap.hide)
+    SST.Options.register()
+    assert.are.equal("Squirrel Squad Affi Profile Loader", registered.title)
+    SST.Options.open()
+    assert.are.equal(7, registered.opened)
+    _G.CreateFrame, _G.Minimap, _G.Settings, _G.SquirrelSquadAffiDB, _G.SquirrelSquadAffiMinimapButton, _G.IsShiftKeyDown = nil, nil, nil, nil, nil, nil
   end)
 end)

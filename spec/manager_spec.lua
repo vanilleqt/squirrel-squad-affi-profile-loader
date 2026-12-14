@@ -6,7 +6,7 @@ local FILES = { "Core/Manager.lua" }
 local function setup(api)
   local SST = load(FILES)
   api = api or fakeapi.standard()
-  return SST.Manager.new(api, "SquirrelSquadToolbox"), api
+  return SST.Manager.new(api, "SquirrelSquadAffiProfileLoader"), api
 end
 
 local function names(list)
@@ -18,8 +18,8 @@ end
 describe("Manager:list", function()
   it("sortiert nach Titel ohne Farbcodes", function()
     local m = setup()
-    assert.are.same({ "Details", "Details_Streamer", "Questie", "QuestieDB", "SquirrelSquadHerbRunner",
-                      "SquirrelSquadNutGrinder", "SquirrelSquadToolbox" }, names(m:list()))
+    assert.are.same({ "Details", "Details_Streamer", "Questie", "QuestieDB", "SquirrelSquadAffiProfileLoader",
+                      "SquirrelSquadHerbRunner", "SquirrelSquadNutGrinder" }, names(m:list()))
     local nut
     for _, e in ipairs(m:list()) do if e.name == "SquirrelSquadNutGrinder" then nut = e end end
     assert.are.equal("Squirrel Squad Nut Grinder", nut.title)
@@ -27,7 +27,7 @@ describe("Manager:list", function()
 
   it("filtert über Name und Titel", function()
     local m = setup()
-    assert.are.same({ "SquirrelSquadHerbRunner", "SquirrelSquadNutGrinder", "SquirrelSquadToolbox" }, names(m:list("squad")))
+    assert.are.same({ "SquirrelSquadAffiProfileLoader", "SquirrelSquadHerbRunner", "SquirrelSquadNutGrinder" }, names(m:list("squad")))
     assert.are.same({ "Details" }, names(m:list("damage")))
   end)
 
@@ -71,10 +71,10 @@ describe("Manager:setEnabled", function()
     assert.are.equal(1, api.saves)
   end)
 
-  it("lässt die Toolbox selbst an", function()
+  it("lässt die Affi Loader selbst an", function()
     local m, api = setup()
-    assert.are.same({}, m:setEnabled("SquirrelSquadToolbox", false))
-    assert.are.equal(2, api.enableState("SquirrelSquadToolbox"))
+    assert.are.same({}, m:setEnabled("SquirrelSquadAffiProfileLoader", false))
+    assert.are.equal(2, api.enableState("SquirrelSquadAffiProfileLoader"))
   end)
 
   it("nennt aktive Addons, die ein Addon brauchen", function()
@@ -84,7 +84,7 @@ describe("Manager:setEnabled", function()
 end)
 
 describe("Manager:plan und apply", function()
-  it("schaltet genau Profil, Abhängigkeiten und Toolbox an, den Rest aus", function()
+  it("schaltet genau Profil, Abhängigkeiten und Affi Loader an, den Rest aus", function()
     local m, api = setup()
     local plan = m:plan({ SquirrelSquadNutGrinder = true, Fehlt = true })
     assert.are.same({ "SquirrelSquadNutGrinder" }, plan.enable)
@@ -92,7 +92,7 @@ describe("Manager:plan und apply", function()
     assert.are.same({ "Fehlt" }, plan.missing)
     m:apply(plan)
     assert.are.equal(2, api.enableState("QuestieDB"))
-    assert.are.equal(2, api.enableState("SquirrelSquadToolbox"))
+    assert.are.equal(2, api.enableState("SquirrelSquadAffiProfileLoader"))
     assert.are.equal(0, api.enableState("Questie"))
   end)
 

@@ -4,7 +4,7 @@ local fakeapi = require("spec.helpers.fakeapi")
 local function setup()
   local SST = load({ "Core/Manager.lua" })
   local api = fakeapi.new({
-    { name = "SquirrelSquadToolbox", state = 2, loaded = true, meta = { Category = "Development Tools" } },
+    { name = "SquirrelSquadAffiProfileLoader", state = 2, loaded = true, meta = { Category = "Development Tools" } },
     { name = "QuestieDB", state = 2, loaded = true, meta = { Category = "Quests", ["Category-deDE"] = "Quests (de)" } },
     { name = "SquirrelSquadNutGrinder", deps = { "QuestieDB" }, state = 0, meta = { Category = "Quests" } },
     { name = "Details", state = 2, loaded = true },
@@ -17,7 +17,7 @@ local function setup()
       meta = { Category = "Auctioneer Revisited Data" } },
     { name = "Stubby", state = 2, loaded = true },
   })
-  return SST.Manager.new(api, "SquirrelSquadToolbox")
+  return SST.Manager.new(api, "SquirrelSquadAffiProfileLoader")
 end
 
 local function shape(tree)
@@ -38,7 +38,7 @@ describe("Manager:tree", function()
   it("gruppiert nach Kategorie, Gruppe und Namensmuster, Sonstige zuletzt", function()
     local m = setup()
     assert.are.same({
-      { "Development Tools", { { "SquirrelSquadToolbox", {} } } },
+      { "Development Tools", { { "SquirrelSquadAffiProfileLoader", {} } } },
       { "Quests", { { "SquirrelSquadNutGrinder", {} } } },
       { "Quests (de)", { { "QuestieDB", {} } } },
       { "Sonstige", {

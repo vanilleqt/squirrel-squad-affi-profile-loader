@@ -1,18 +1,20 @@
 local _, SST = ...
 
--- Chatbefehle /sqt. `ctx` = { manager, profiles, print, toggleWindow, refresh }.
+-- Chatbefehle /affi. `ctx` = { manager, profiles, print, toggleWindow, refresh }.
 local Commands = {}
 SST.Commands = Commands
 
 local HELP = {
-  "|cffffd100/sqt|r Fenster öffnen oder schließen",
-  "|cffffd100/sqt liste [Filter]|r Addons mit Status",
-  "|cffffd100/sqt an <Addon>|r  |cffffd100/sqt aus <Addon>|r umschalten (wirkt nach /rl)",
-  "|cffffd100/sqt nur <Addon> [Addon …]|r nur diese plus Abhängigkeiten an, dann Reload",
-  "|cffffd100/sqt speichern <Profil>|r aktuelle Auswahl als Profil",
-  "|cffffd100/sqt profil [Name]|r Profil laden und Reload, ohne Name: Profilliste",
-  "|cffffd100/sqt löschen <Profil>|r Profil entfernen",
-  "|cffffd100/rl|r oder |cffffd100/sqt rl|r Oberfläche neu laden",
+  "|cffffd100/affi|r Fenster öffnen oder schließen",
+  "|cffffd100/affi liste [Filter]|r Addons mit Status",
+  "|cffffd100/affi an <Addon>|r  |cffffd100/affi aus <Addon>|r umschalten (wirkt nach /rl)",
+  "|cffffd100/affi nur <Addon> [Addon …]|r nur diese plus Abhängigkeiten an, dann Reload",
+  "|cffffd100/affi speichern <Profil>|r aktuelle Auswahl als Profil",
+  "|cffffd100/affi profil [Name]|r Profil laden und Reload, ohne Name: Profilliste",
+  "|cffffd100/affi löschen <Profil>|r Profil entfernen",
+  "|cffffd100/affi optionen|r Eintrag in den Spieloptionen öffnen",
+  "|cffffd100/affi minimap|r Minimap Knopf ein oder aus",
+  "|cffffd100/rl|r oder |cffffd100/affi rl|r Oberfläche neu laden",
 }
 
 local ALIASES = {
@@ -26,6 +28,8 @@ local ALIASES = {
   ["löschen"] = "delete", loeschen = "delete", delete = "delete", del = "delete",
   rl = "reload", reload = "reload",
   status = "status", diag = "status",
+  optionen = "options", options = "options", opt = "options",
+  minimap = "minimap", mm = "minimap",
 }
 
 local function joinNames(list, max)
@@ -71,7 +75,7 @@ end
 local handlers = {}
 
 function handlers.help(ctx)
-  ctx.print("Squirrel Squad Toolbox, Befehle:")
+  ctx.print("Squirrel Squad Affi Profile Loader, Befehle:")
   for _, line in ipairs(HELP) do ctx.print("  " .. line) end
 end
 
@@ -90,12 +94,12 @@ function handlers.list(ctx, rest)
 end
 
 local function toggle(ctx, rest, on)
-  if rest == "" then ctx.print("Welches Addon? Beispiel: |cffffd100/sqt " .. (on and "an" or "aus") .. " Questie|r") return end
+  if rest == "" then ctx.print("Welches Addon? Beispiel: |cffffd100/affi " .. (on and "an" or "aus") .. " Questie|r") return end
   local name = resolveAddon(ctx, rest)
   if not name then return end
-  if not on and name == ctx.manager.selfName then ctx.print("Die Toolbox bleibt an.") return end
+  if not on and name == ctx.manager.selfName then ctx.print("Der Affi Profile Loader bleibt an.") return end
   local changed, stuck = ctx.manager:setEnabled(name, on)
-  if stuck and #stuck > 0 then ctx.print("|cffff6060Client hat nicht übernommen:|r " .. joinNames(stuck) .. ". Details: |cffffd100/sqt status " .. name .. "|r") end
+  if stuck and #stuck > 0 then ctx.print("|cffff6060Client hat nicht übernommen:|r " .. joinNames(stuck) .. ". Details: |cffffd100/affi status " .. name .. "|r") end
   if #changed == 0 then
     ctx.print(("%s ist schon %s."):format(name, on and "an" or "aus"))
   else
@@ -118,12 +122,12 @@ function handlers.only(ctx, rest)
     if not name then return end
     set[name] = true; any = true
   end
-  if not any then ctx.print("Welche Addons? Beispiel: |cffffd100/sqt nur SquirrelSquadNutGrinder|r") return end
+  if not any then ctx.print("Welche Addons? Beispiel: |cffffd100/affi nur SquirrelSquadNutGrinder|r") return end
   applyPlan(ctx, ctx.manager:plan(set), "Nur")
 end
 
 function handlers.save(ctx, rest)
-  if rest == "" then ctx.print("Profilname fehlt. Beispiel: |cffffd100/sqt speichern dev-nut|r") return end
+  if rest == "" then ctx.print("Profilname fehlt. Beispiel: |cffffd100/affi speichern dev-nut|r") return end
   local key = ctx.profiles:save(rest, ctx.manager:enabledSet())
   ctx.print(("Profil „%s“ gespeichert (%d Addons)."):format(key, ctx.profiles:count(key)))
   if ctx.refresh then ctx.refresh() end
@@ -132,7 +136,7 @@ end
 function handlers.profile(ctx, rest)
   if rest == "" then
     local names = ctx.profiles:names()
-    if #names == 0 then ctx.print("Noch keine Profile. Anlegen mit |cffffd100/sqt speichern <Name>|r.") return end
+    if #names == 0 then ctx.print("Noch keine Profile. Anlegen mit |cffffd100/affi speichern <Name>|r.") return end
     ctx.print("Profile:")
     for _, n in ipairs(names) do ctx.print(("  %s (%d Addons)"):format(n, ctx.profiles:count(n))) end
     return
@@ -149,6 +153,15 @@ function handlers.delete(ctx, rest)
 end
 
 function handlers.reload(ctx) doReload(ctx) end
+
+function handlers.options(ctx)
+  if ctx.openOptions then ctx.openOptions() end
+end
+
+function handlers.minimap(ctx)
+  if not ctx.toggleMinimap then return end
+  ctx.print(ctx.toggleMinimap() and "Minimap Knopf an." or "Minimap Knopf aus. Wieder an mit |cffffd100/affi minimap|r.")
+end
 
 -- Diagnose: Rohwerte des Clients zu einem Addon.
 function handlers.status(ctx, rest)

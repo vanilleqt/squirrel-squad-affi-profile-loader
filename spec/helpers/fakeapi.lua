@@ -25,10 +25,10 @@ function M.new(addons)
   return api
 end
 
--- Typische Ausgangslage: Toolbox, Nut Grinder mit QuestieDB, Questie, Details, Herb Runner.
+-- Typische Ausgangslage: Affi Loader, Nut Grinder mit QuestieDB, Questie, Details, Herb Runner.
 function M.standard()
   return M.new({
-    { name = "SquirrelSquadToolbox", title = "Squirrel Squad Toolbox", state = 2, loaded = true },
+    { name = "SquirrelSquadAffiProfileLoader", title = "Squirrel Squad Affi Profile Loader", state = 2, loaded = true },
     { name = "SquirrelSquadNutGrinder", title = "|cffc08040Squirrel Squad|r Nut Grinder", deps = { "QuestieDB" }, state = 0 },
     { name = "QuestieDB", state = 2, loaded = true },
     { name = "Questie", deps = { "QuestieDB" }, state = 2, loaded = true },

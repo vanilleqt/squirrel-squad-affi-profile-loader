@@ -8,7 +8,7 @@ local function setup()
   local api = fakeapi.standard()
   local out = {}
   local ctx = {
-    manager = SST.Manager.new(api, "SquirrelSquadToolbox"),
+    manager = SST.Manager.new(api, "SquirrelSquadAffiProfileLoader"),
     profiles = SST.Profiles.new({}),
     print = function(s) out[#out + 1] = s end,
   }
@@ -61,6 +61,15 @@ describe("Commands", function()
     run("quatsch")
     assert.is_true(has(out, "Unbekannter Befehl"))
     assert.are.equal(0, #api.calls)
+  end)
+
+  it("minimap schaltet den Knopf um", function()
+    local run, _, ctx, out = setup()
+    local shown = true
+    ctx.toggleMinimap = function() shown = not shown return shown end
+    run("minimap")
+    assert.is_false(shown)
+    assert.is_true(has(out, "Minimap Knopf aus"))
   end)
 
   it("rl im Kampf gibt Hinweis statt Reload", function()

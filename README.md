@@ -1,4 +1,4 @@
-# Squirrel Squad Toolbox
+# Squirrel Squad Affi Profile Loader
 
 Addon für **WoW Forever** zum Entwickeln von Addons: Addons an und aus schalten, Profile speichern und laden, Oberfläche neu laden. Umschaltungen gelten für alle Charaktere.
 
@@ -6,24 +6,28 @@ Addon für **WoW Forever** zum Entwickeln von Addons: Addons an und aus schalten
 
 | Befehl | Wirkung |
 |---|---|
-| `/sqt` | Fenster öffnen oder schließen |
-| `/sqt liste [Filter]` | Addons mit Status im Chat |
-| `/sqt an <Addon>`, `/sqt aus <Addon>` | umschalten, wirkt nach `/rl`; An schaltet Abhängigkeiten mit an |
-| `/sqt nur <Addon> [Addon …]` | nur diese plus Abhängigkeiten und Toolbox an, dann Reload |
-| `/sqt speichern <Profil>` | aktuelle Auswahl als Profil (kontoweit) |
-| `/sqt profil [Name]` | Profil laden und Reload; ohne Name: Liste |
-| `/sqt löschen <Profil>` | Profil entfernen |
+| `/affi` | Fenster öffnen oder schließen |
+| `/affi liste [Filter]` | Addons mit Status im Chat |
+| `/affi an <Addon>`, `/affi aus <Addon>` | umschalten, wirkt nach `/rl`; An schaltet Abhängigkeiten mit an |
+| `/affi nur <Addon> [Addon …]` | nur diese plus Abhängigkeiten und Affi Loader an, dann Reload |
+| `/affi speichern <Profil>` | aktuelle Auswahl als Profil (kontoweit) |
+| `/affi profil [Name]` | Profil laden und Reload; ohne Name: Liste |
+| `/affi löschen <Profil>` | Profil entfernen |
+| `/affi optionen` | Eintrag in Optionen > AddOns öffnen |
+| `/affi minimap` | Minimap Knopf ein oder aus |
 | `/rl` | Oberfläche neu laden (nicht im Kampf) |
 
-Addonnamen dürfen abgekürzt werden, solange sie eindeutig sind (`/sqt nur nutgrinder`).
+Minimap Knopf: Linksklick Fenster, Rechtsklick Optionen, Shift und Klick neu laden, Ziehen verschiebt.
+
+Addonnamen dürfen abgekürzt werden, solange sie eindeutig sind (`/affi nur nutgrinder`).
 
 ## Installation
 
-Ordner `SquirrelSquadToolbox/` nach `World of Warcraft/_forever_/Interface/AddOns/` kopieren oder per Verknüpfung einbinden. Beim ersten Mal das Spiel neu starten.
+Ordner `SquirrelSquadAffiProfileLoader/` nach `World of Warcraft/_forever_/Interface/AddOns/` kopieren oder per Verknüpfung einbinden. Beim ersten Mal das Spiel neu starten.
 
 ## Entwicklung
 
-- Mac: `busted && luacheck SquirrelSquadToolbox spec`
+- Mac: `busted && luacheck SquirrelSquadAffiProfileLoader spec`
 - Windows ohne Lua: `uv run --with lupa python scripts/run_tests.py`
 - Prüfliste im Spiel: `docs/manual-test.md`
 

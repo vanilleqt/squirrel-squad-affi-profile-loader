@@ -47,7 +47,7 @@ local function onCheck(btn)
   local on = btn:GetChecked() and true or false
   local _, stuck = SST.manager:setEnabled(e.name, on)
   if stuck and #stuck > 0 then
-    SST.print("|cffff6060Client hat nicht übernommen:|r " .. SST.Commands.joinNames(stuck) .. ". Details: |cffffd100/sqt status " .. e.name .. "|r")
+    SST.print("|cffff6060Client hat nicht übernommen:|r " .. SST.Commands.joinNames(stuck) .. ". Details: |cffffd100/affi status " .. e.name .. "|r")
   end
   if not on then
     local users = SST.manager:dependents(e.name)
@@ -59,8 +59,8 @@ end
 local PLUS, MINUS = "Interface\\Buttons\\UI-PlusButton-Up", "Interface\\Buttons\\UI-MinusButton-Up"
 
 local function uiState()
-  SquirrelSquadToolboxDB.ui = SquirrelSquadToolboxDB.ui or {}
-  local ui = SquirrelSquadToolboxDB.ui
+  SquirrelSquadAffiDB.ui = SquirrelSquadAffiDB.ui or {}
+  local ui = SquirrelSquadAffiDB.ui
   ui.collapsedCats = ui.collapsedCats or {}
   ui.expanded = ui.expanded or {}
   return ui
@@ -223,7 +223,7 @@ function Window.refresh()
 end
 
 local function build()
-  frame = CreateFrame("Frame", "SquirrelSquadToolboxFrame", UIParent, "BackdropTemplate")
+  frame = CreateFrame("Frame", "SquirrelSquadAffiFrame", UIParent, "BackdropTemplate")
   frame.filter = ""
   frame:SetSize(WIDTH, HEIGHT)
   frame:SetFrameStrata("HIGH")
@@ -236,17 +236,17 @@ local function build()
   frame:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
     local point, _, relPoint, x, y = self:GetPoint()
-    SquirrelSquadToolboxDB.windowPos = { point, relPoint, x, y }
+    SquirrelSquadAffiDB.windowPos = { point, relPoint, x, y }
   end)
-  local pos = SquirrelSquadToolboxDB.windowPos
+  local pos = SquirrelSquadAffiDB.windowPos
   if pos then frame:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4]) else frame:SetPoint("CENTER") end
   backdrop(frame)
-  tinsert(UISpecialFrames, "SquirrelSquadToolboxFrame")
+  tinsert(UISpecialFrames, "SquirrelSquadAffiFrame")
   frame:SetScript("OnShow", Window.refresh)
 
   local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   title:SetPoint("TOPLEFT", 16, -14)
-  title:SetText("Squirrel Squad Toolbox")
+  title:SetText("Squirrel Squad Affi Profile Loader")
 
   local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
   close:SetPoint("TOPRIGHT", -4, -4)
