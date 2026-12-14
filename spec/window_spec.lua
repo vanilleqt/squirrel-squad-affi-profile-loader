@@ -151,7 +151,9 @@ describe("Window", function()
     f.edit.cancel.OnClick(f.edit.cancel)
     assert.are.same({ Details = true, QuestieDB = true }, (SST.profiles:get("dev nut")))
 
-    -- Filter An und Aus
+    -- Filter An und Aus: beschriftet und mit Tooltip
+    assert.are.equal("Zeige:", f.filterLabel.text)
+    assert.are.equal("function", type(f.filterButtons.off.OnEnter))
     f.filterButtons.off.OnClick(f.filterButtons.off)
     assert.are.same({ "Details", "Details_Streamer", "SquirrelSquadHerbRunner", "SquirrelSquadNutGrinder" }, visible())
     assert.are.equal("off", SquirrelSquadAffiDB.ui.show)

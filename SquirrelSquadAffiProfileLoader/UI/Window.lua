@@ -332,6 +332,11 @@ local function build()
   -- Filter Alle, An, Aus rechts neben der Suche
   frame.filterButtons = {}
   local prev
+  local FILTER_HELP = {
+    all = { "Alle zeigen", "Jedes installierte Addon." },
+    on = { "Nur aktive zeigen", "Addons mit Häkchen, also an nach dem nächsten Reload. Beim Profil bearbeiten: Addons im Profil." },
+    off = { "Nur abgeschaltete zeigen", "Addons ohne Häkchen. Beim Profil bearbeiten: Addons, die nicht im Profil sind." },
+  }
   for _, def in ipairs({ { "off", "Aus" }, { "on", "An" }, { "all", "Alle" } }) do
     local fb = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     fb:SetSize(def[1] == "all" and 48 or 40, 20)
@@ -341,6 +346,15 @@ local function build()
       uiState().show = def[1]
       Window.refresh()
     end)
+    fb:SetScript("OnEnter", function(self)
+      local help = FILTER_HELP[def[1]]
+      GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+      GameTooltip:AddLine(help[1], 1, 0.82, 0)
+      GameTooltip:AddLine(help[2], 1, 1, 1, true)
+      GameTooltip:AddLine("Nur Anzeige, schaltet nichts um.", 0.7, 0.85, 1)
+      GameTooltip:Show()
+    end)
+    fb:SetScript("OnLeave", function() GameTooltip:Hide() end)
     frame.filterButtons[def[1]] = fb
     prev = fb
   end
@@ -348,7 +362,10 @@ local function build()
   local search = CreateFrame("EditBox", nil, frame, "SearchBoxTemplate")
   search:SetHeight(20)
   search:SetPoint("TOPLEFT", 22, -42)
-  search:SetPoint("RIGHT", prev, "LEFT", -8, 0)
+  frame.filterLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  frame.filterLabel:SetPoint("RIGHT", prev, "LEFT", -4, 0)
+  frame.filterLabel:SetText("Zeige:")
+  search:SetPoint("RIGHT", frame.filterLabel, "LEFT", -8, 0)
   search:SetAutoFocus(false)
   if type(search.Instructions) == "table" then search.Instructions:SetText("Addon suchen") end
   search:HookScript("OnTextChanged", function(self)
