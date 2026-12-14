@@ -168,9 +168,11 @@ function handlers.status(ctx, rest)
   local name = resolveAddon(ctx, rest)
   if not name then return end
   local api = ctx.manager.api
-  ctx.print(("%s: Charakter %s, alle %s, geladen %s, bei Bedarf %s"):format(name,
+  local w = ctx.manager.wanted and ctx.manager.wanted[name]
+  ctx.print(("%s: Client Charakter %s, alle %s, geladen %s, bei Bedarf %s, nach Reload %s"):format(name,
     tostring(api.enableState(name)), tostring(api.enableStateAll and api.enableStateAll(name) or "?"),
-    tostring(api.loaded(name)), tostring(api.onDemand and api.onDemand(name) or false)))
+    tostring(api.loaded(name)), tostring(api.onDemand and api.onDemand(name) or false),
+    w == nil and "wie Client" or (w and "an" or "aus")))
 end
 
 function Commands.run(ctx, msg)

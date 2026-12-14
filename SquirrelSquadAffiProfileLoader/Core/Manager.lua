@@ -42,7 +42,21 @@ function Manager.wowApi(C, player)
 end
 
 function Manager.new(api, selfName)
-  return setmetatable({ api = api, selfName = selfName }, Manager)
+  return setmetatable({ api = api, selfName = selfName, wanted = {} }, Manager)
+end
+
+-- Zustand nach dem nächsten Reload. Was wir in dieser Sitzung umgeschaltet haben, gilt vor der
+-- Clientabfrage: Der Client speichert das Umschalten (AddOns.txt), meldet über GetAddOnEnableState
+-- aber bis zum Reload den alten Zustand (Befund Spieltest 14-12-2026, GlowingBars).
+function Manager:isEnabled(name)
+  local w = self.wanted[name]
+  if w ~= nil then return w end
+  return (self.api.enableState(name) or 0) > 0
+end
+
+function Manager:_set(name, on)
+  if on then self.api.enable(name) else self.api.disable(name) end
+  self.wanted[name] = on and true or false
 end
 
 -- Alle Addons, nach Titel sortiert. `enabled` = nach dem nächsten Reload aktiv,
@@ -54,7 +68,7 @@ function Manager:list(filter)
     if info and info.name then
       local title = stripCodes(info.title ~= nil and info.title ~= "" and info.title or info.name)
       if not needle or info.name:lower():find(needle, 1, true) or title:lower():find(needle, 1, true) then
-        local enabled = (self.api.enableState(info.name) or 0) > 0
+        local enabled = self:isEnabled(info.name)
         local loaded = self.api.loaded(info.name)
         local onDemand = self.api.onDemand and self.api.onDemand(info.name) or false
         local blocked = info.reason ~= nil and info.reason ~= "" and info.reason ~= "DISABLED"
@@ -214,19 +228,15 @@ function Manager:setEnabled(name, on)
   local changed = {}
   if on then
     for n in pairs(self:withDeps({ [name] = true })) do
-      if (self.api.enableState(n) or 0) == 0 then self.api.enable(n); changed[#changed + 1] = n end
+      if not self:isEnabled(n) then self:_set(n, true); changed[#changed + 1] = n end
     end
-  elseif name ~= self.selfName and (self.api.enableState(name) or 0) > 0 then
-    self.api.disable(name); changed[#changed + 1] = name
+  elseif name ~= self.selfName and self:isEnabled(name) then
+    self:_set(name, false); changed[#changed + 1] = name
   end
   table.sort(changed)
   if #changed > 0 then self.api.saveChanges() end
-  -- Nachprüfung: hat der Client den Zustand übernommen?
-  local stuck = {}
-  for _, n in ipairs(changed) do
-    if ((self.api.enableState(n) or 0) > 0) ~= (on and true or false) then stuck[#stuck + 1] = n end
-  end
-  return changed, stuck
+  -- Keine Nachprüfung über den Client: der meldet bis zum Reload den alten Zustand.
+  return changed, {}
 end
 
 -- Was ein Profil ändern würde: genau die Profiladdons samt Abhängigkeiten und dem eigenen Addon an,
@@ -249,8 +259,8 @@ function Manager:plan(profileSet)
 end
 
 function Manager:apply(plan)
-  for _, n in ipairs(plan.enable) do self.api.enable(n) end
-  for _, n in ipairs(plan.disable) do self.api.disable(n) end
+  for _, n in ipairs(plan.enable) do self:_set(n, true) end
+  for _, n in ipairs(plan.disable) do self:_set(n, false) end
   if #plan.enable + #plan.disable > 0 then self.api.saveChanges() end
 end
 

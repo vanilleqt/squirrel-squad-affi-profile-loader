@@ -77,6 +77,28 @@ describe("Manager:setEnabled", function()
     assert.are.equal(2, api.enableState("SquirrelSquadAffiProfileLoader"))
   end)
 
+  -- Befund Spieltest 14-12-2026 (GlowingBars): Der Client speichert das Abschalten (AddOns.txt sagt
+  -- disabled), meldet über GetAddOnEnableState aber bis zum Reload noch den alten Zustand.
+  it("zeigt eigene Änderungen, auch wenn der Client bis zum Reload den alten Zustand meldet", function()
+    local api = fakeapi.standard()
+    local m = setup(api)
+    local real = {}
+    for _, e in ipairs(m:list()) do real[e.name] = api.enableState(e.name) end
+    api.enableState = function(name) return real[name] or 0 end
+    local changed, stuck = m:setEnabled("Details", false)
+    assert.are.same({ "Details" }, changed)
+    assert.are.same({}, stuck)
+    assert.are.same({ "-Details" }, api.calls)
+    local byName = {}
+    for _, e in ipairs(m:list()) do byName[e.name] = e end
+    assert.is_false(byName.Details.enabled)
+    assert.is_true(byName.Details.pending)
+    -- zweiter Klick schaltet wieder an, obwohl der Client weiter 2 meldet
+    assert.are.same({ "Details" }, (m:setEnabled("Details", true)))
+    assert.are.same({ "-Details", "+Details" }, api.calls)
+    assert.are.same({}, (m:setEnabled("Details", true)))
+  end)
+
   it("nennt aktive Addons, die ein Addon brauchen", function()
     local m = setup()
     assert.are.same({ "Questie" }, m:dependents("QuestieDB"))
