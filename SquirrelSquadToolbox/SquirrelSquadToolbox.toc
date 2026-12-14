@@ -1,0 +1,14 @@
+## Interface: 16001
+## Title: Squirrel Squad Toolbox
+## Notes: Addons an und aus schalten, Profile, Reload. Für die Addon Entwicklung.
+## Version: 0.1.0
+## Author: Dennis Klincov
+## SavedVariables: SquirrelSquadToolboxDB
+## AddonCompartmentFunc: SquirrelSquadToolbox_OnCompartmentClick
+## Category: Development Tools
+
+Core\Manager.lua
+Core\Profiles.lua
+Core\Commands.lua
+UI\Window.lua
+Core\Init.lua

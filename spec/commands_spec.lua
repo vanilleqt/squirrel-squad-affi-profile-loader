@@ -1,0 +1,73 @@
+local load = require("spec.helpers.load")
+local fakeapi = require("spec.helpers.fakeapi")
+
+local FILES = { "Core/Manager.lua", "Core/Profiles.lua", "Core/Commands.lua" }
+
+local function setup()
+  local SST = load(FILES)
+  local api = fakeapi.standard()
+  local out = {}
+  local ctx = {
+    manager = SST.Manager.new(api, "SquirrelSquadToolbox"),
+    profiles = SST.Profiles.new({}),
+    print = function(s) out[#out + 1] = s end,
+  }
+  return function(msg) SST.Commands.run(ctx, msg) end, api, ctx, out
+end
+
+local function has(out, needle)
+  for _, s in ipairs(out) do if s:find(needle, 1, true) then return true end end
+  return false
+end
+
+describe("Commands", function()
+  it("an und aus schalten ohne Reload", function()
+    local run, api, _, out = setup()
+    run("an nut grinder")
+    assert.are.equal(2, api.enableState("SquirrelSquadNutGrinder"))
+    run("aus QuestieDB")
+    assert.are.equal(0, api.enableState("QuestieDB"))
+    assert.is_true(has(out, "braucht QuestieDB: Questie"))
+    assert.are.equal(0, api.reloads)
+  end)
+
+  it("nur: Auswahl plus Abhängigkeiten, dann Reload", function()
+    local run, api = setup()
+    run("nur nutgrinder")
+    assert.are.equal(2, api.enableState("SquirrelSquadNutGrinder"))
+    assert.are.equal(2, api.enableState("QuestieDB"))
+    assert.are.equal(0, api.enableState("Details"))
+    assert.are.equal(1, api.reloads)
+  end)
+
+  it("Profil speichern, laden, löschen", function()
+    local run, api, ctx, out = setup()
+    run("speichern Spielen")
+    run("nur herb")
+    assert.are.equal(0, api.enableState("Questie"))
+    run("profil spielen")
+    assert.are.equal(2, api.enableState("Questie"))
+    assert.are.equal(0, api.enableState("SquirrelSquadHerbRunner"))
+    assert.are.equal(2, api.reloads)
+    run("löschen Spielen")
+    assert.are.same({}, ctx.profiles:names())
+    assert.is_true(has(out, "gelöscht"))
+  end)
+
+  it("meldet Mehrdeutigkeit und unbekannte Befehle", function()
+    local run, api, _, out = setup()
+    run("an squirrel")
+    assert.is_true(has(out, "mehrdeutig"))
+    run("quatsch")
+    assert.is_true(has(out, "Unbekannter Befehl"))
+    assert.are.equal(0, #api.calls)
+  end)
+
+  it("rl im Kampf gibt Hinweis statt Reload", function()
+    local run, api, _, out = setup()
+    api.combat = true
+    run("rl")
+    assert.are.equal(0, api.reloads)
+    assert.is_true(has(out, "Im Kampf"))
+  end)
+end)
